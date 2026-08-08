@@ -42,3 +42,6 @@ next-env.d.ts
 
 # ai-service (deployed separately on Render, not part of the Vercel build)
 /ai-service/
+
+# dev server logs
+nextdev.log
