@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BatteryCharging, Menu, ShoppingCart, X } from "lucide-react";
+import { Menu, ShoppingCart, X } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
 import { useCart } from "@/lib/cart/context";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/layout/UserMenu";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 
 const baseLinks = [
   { href: "/", label: "Home" },
@@ -44,7 +46,7 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
         <Link href="/" className="flex items-center gap-1.5" onClick={() => setMobileOpen(false)}>
-          <BatteryCharging size={20} className="text-teal" strokeWidth={2.25} />
+          <Image src="/logo.png" alt="EcoEV" width={24} height={24} className="rounded-sm" />
           <span className="font-display text-[16px] font-semibold text-navy">EcoEV</span>
         </Link>
 
@@ -80,7 +82,10 @@ export function Header() {
           {loading ? (
             <div className="h-8 w-24 animate-pulse rounded-md bg-surface-2" />
           ) : profile ? (
-            <UserMenu />
+            <>
+              <NotificationBell />
+              <UserMenu />
+            </>
           ) : (
             <Link href="/sign-in" className="hidden sm:block">
               <Button variant="primary" size="sm">Get started with Google</Button>

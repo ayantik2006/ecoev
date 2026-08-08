@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ClipboardList, Loader2, ExternalLink } from "lucide-react";
+import { ClipboardList, Loader2, ExternalLink, Download, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/context";
 import { Select } from "@/components/ui/input";
@@ -29,6 +29,101 @@ const STATUS_OPTIONS: BuyBackRequestRow["status"][] = [
   "pickup_scheduled",
   "graded",
 ];
+
+function StatusSelect({
+  row,
+  disabled,
+  onChange,
+  className,
+}: {
+  row: BuyBackRequestRow;
+  disabled: boolean;
+  onChange: (value: string) => void;
+  className?: string;
+}) {
+  return (
+    <Select
+      className={className ?? "h-9 w-full text-[13px]"}
+      value={row.status}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      {STATUS_OPTIONS.map((s) => (
+        <option key={s} value={s}>{s.replace("_", " ")}</option>
+      ))}
+    </Select>
+  );
+}
+
+function GradeSelect({
+  row,
+  disabled,
+  onChange,
+  className,
+}: {
+  row: BuyBackRequestRow;
+  disabled: boolean;
+  onChange: (value: string) => void;
+  className?: string;
+}) {
+  return (
+    <Select
+      className={className ?? "h-9 w-full text-[13px]"}
+      value={row.assignedGrade ?? ""}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      <option value="">—</option>
+      <option value="A">A</option>
+      <option value="B">B</option>
+      <option value="C">C</option>
+      <option value="Scrap">Scrap</option>
+    </Select>
+  );
+}
+
+function MarketplaceCell({
+  row,
+  onList,
+}: {
+  row: BuyBackRequestRow;
+  onList: () => void;
+}) {
+  if (row.batteryPackId) {
+    return (
+      <div className="flex items-center gap-1.5">
+        <Link
+          href={`/marketplace/${row.batteryPackId.packId}`}
+          className="flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-[0.54rem] font-mono-brand text-[12px] font-semibold text-teal transition-colors hover:border-teal"
+        >
+          {row.batteryPackId.packId}
+          <ExternalLink size={11} className="text-slate" />
+        </Link>
+        <a
+          href={`/api/marketplace/${row.batteryPackId.packId}/certificate`}
+          download={`${row.batteryPackId.packId}-certificate.pdf`}
+          title="Download watermarked certificate PDF"
+          aria-label="Download watermarked certificate PDF"
+          className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-md border border-line text-slate transition-colors hover:border-teal hover:text-teal"
+        >
+          <Download size={14} />
+        </a>
+      </div>
+    );
+  }
+  if (row.status === "graded" && row.assignedGrade) {
+    return (
+      <button
+        type="button"
+        onClick={onList}
+        className="rounded-md border border-line px-2.5 py-1.5 text-[12.5px] font-semibold text-navy transition-colors hover:border-teal hover:text-teal"
+      >
+        List for sale
+      </button>
+    );
+  }
+  return <span className="text-[13px] text-slate">—</span>;
+}
 
 export default function DashboardPage() {
   const { firebaseUser } = useAuth();
@@ -122,79 +217,107 @@ export default function DashboardPage() {
       )}
 
       {filtered && filtered.length > 0 && (
-        <div className="mt-6 overflow-x-auto rounded-lg border border-line bg-white">
-          <table className="w-full min-w-[960px] text-left text-[14px]">
-            <thead className="border-b border-line bg-surface text-[12px] uppercase tracking-wide text-slate">
-              <tr>
-                <th className="px-4 py-3">Vehicle</th>
-                <th className="px-4 py-3">City</th>
-                <th className="px-4 py-3">Age</th>
-                <th className="px-4 py-3">Est. capacity</th>
-                <th className="px-4 py-3">Est. payout</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Assigned grade</th>
-                <th className="px-4 py-3">Marketplace</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((r) => (
-                <tr key={r._id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-3 font-semibold text-navy">{r.vehicleType}</td>
-                  <td className="px-4 py-3 text-slate">{r.city}</td>
-                  <td className="px-4 py-3 text-slate">{r.estimatedAgeYears} yrs</td>
-                  <td className="px-4 py-3 text-slate">{r.estimatedCapacityPct}%</td>
-                  <td className="px-4 py-3 text-navy">{formatInr(r.estimatedTotalInr)}</td>
-                  <td className="px-4 py-3">
-                    <Select
-                      className="h-9 w-40 text-[13px]"
-                      value={r.status}
-                      disabled={savingId === r._id}
-                      onChange={(e) => updateRow(r._id, { status: e.target.value })}
-                    >
-                      {STATUS_OPTIONS.map((s) => (
-                        <option key={s} value={s}>{s.replace("_", " ")}</option>
-                      ))}
-                    </Select>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Select
-                      className="h-9 w-28 text-[13px]"
-                      value={r.assignedGrade ?? ""}
-                      disabled={savingId === r._id}
-                      onChange={(e) => updateRow(r._id, { assignedGrade: e.target.value })}
-                    >
-                      <option value="">—</option>
-                      <option value="A">A</option>
-                      <option value="B">B</option>
-                      <option value="C">C</option>
-                      <option value="Scrap">Scrap</option>
-                    </Select>
-                  </td>
-                  <td className="px-4 py-3">
-                    {r.batteryPackId ? (
-                      <Link
-                        href={`/marketplace/${r.batteryPackId.packId}`}
-                        className="flex items-center gap-1 text-[13px] font-semibold text-teal hover:underline"
-                      >
-                        {r.batteryPackId.packId} <ExternalLink size={12} />
-                      </Link>
-                    ) : r.status === "graded" && r.assignedGrade ? (
-                      <button
-                        type="button"
-                        onClick={() => setListingRow(r)}
-                        className="rounded-md border border-line px-2.5 py-1.5 text-[12.5px] font-semibold text-navy transition-colors hover:border-teal hover:text-teal"
-                      >
-                        List for sale
-                      </button>
-                    ) : (
-                      <span className="text-[13px] text-slate">—</span>
-                    )}
-                  </td>
+        <>
+          {/* Table — md and up */}
+          <div className="mt-6 hidden overflow-x-auto rounded-lg border border-line bg-white md:block">
+            <table className="w-full text-left text-[14px]">
+              <thead className="border-b border-line bg-surface text-[12px] uppercase tracking-wide text-slate">
+                <tr>
+                  <th className="px-4 py-3">Vehicle</th>
+                  <th className="px-4 py-3">City</th>
+                  <th className="px-4 py-3">Age</th>
+                  <th className="px-4 py-3">Est. capacity</th>
+                  <th className="px-4 py-3">Est. payout</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Assigned grade</th>
+                  <th className="px-4 py-3">Marketplace</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filtered.map((r) => (
+                  <tr key={r._id} className="border-b border-line last:border-0">
+                    <td className="px-4 py-3 font-semibold text-navy">{r.vehicleType}</td>
+                    <td className="px-4 py-3 text-slate">{r.city}</td>
+                    <td className="px-4 py-3 text-slate">{r.estimatedAgeYears} yrs</td>
+                    <td className="px-4 py-3 text-slate">{r.estimatedCapacityPct}%</td>
+                    <td className="px-4 py-3 text-navy">{formatInr(r.estimatedTotalInr)}</td>
+                    <td className="px-4 py-3">
+                      <StatusSelect
+                        row={r}
+                        disabled={savingId === r._id}
+                        onChange={(value) => updateRow(r._id, { status: value })}
+                        className="h-9 w-40 text-[13px]"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <GradeSelect
+                        row={r}
+                        disabled={savingId === r._id}
+                        onChange={(value) => updateRow(r._id, { assignedGrade: value })}
+                        className="h-9 w-28 text-[13px]"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <MarketplaceCell row={r} onList={() => setListingRow(r)} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Cards — below md */}
+          <div className="mt-6 space-y-3 md:hidden">
+            {filtered.map((r) => (
+              <div key={r._id} className="rounded-lg border border-line bg-white p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="font-display text-[16px] text-navy">{r.vehicleType}</p>
+                    <p className="mt-0.5 flex items-center gap-1 text-[12.5px] text-slate">
+                      <MapPin size={12} /> {r.city}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-display text-[16px] text-navy">
+                      {formatInr(r.estimatedTotalInr)}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-slate">
+                      {r.estimatedAgeYears} yrs · {r.estimatedCapacityPct}% capacity
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div>
+                    <p className="eyebrow text-slate">Status</p>
+                    <StatusSelect
+                      row={r}
+                      disabled={savingId === r._id}
+                      onChange={(value) => updateRow(r._id, { status: value })}
+                      className="mt-1.5 h-9 w-full text-[13px]"
+                    />
+                  </div>
+                  <div>
+                    <p className="eyebrow text-slate">Assigned grade</p>
+                    <GradeSelect
+                      row={r}
+                      disabled={savingId === r._id}
+                      onChange={(value) => updateRow(r._id, { assignedGrade: value })}
+                      className="mt-1.5 h-9 w-full text-[13px]"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4 border-t border-line pt-3">
+                  <p className="eyebrow text-slate">Marketplace</p>
+                  <div className="mt-1.5">
+                    <MarketplaceCell row={r} onList={() => setListingRow(r)} />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       {listingRow && listingRow.assignedGrade && firebaseUser && (

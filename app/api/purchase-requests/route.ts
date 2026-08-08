@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
 import { PurchaseRequest } from "@/models/PurchaseRequest";
 import { requireRole, requireUser, authErrorResponse } from "@/lib/auth/requireRole";
+import { notifyRole, notifyUser } from "@/lib/notifications";
 import {
   DeliveryAddressError,
   normalizeDeliveryAddress,
@@ -57,6 +58,23 @@ export async function POST(req: NextRequest) {
       deliveryAddress: address,
       status: "pending",
     });
+
+    await Promise.all([
+      notifyRole("hub_operator", {
+        type: "order_placed",
+        title: "New order placed",
+        message: `${user.name} ordered pack ${pack.packId} for ₹${pack.priceInr.toLocaleString("en-IN")}.`,
+        link: "/dashboard/orders",
+        relatedId: String(request._id),
+      }),
+      notifyUser(String(user._id), {
+        type: "order_placed",
+        title: "Order placed",
+        message: `Your order for pack ${pack.packId} has been placed and is awaiting confirmation.`,
+        link: "/orders",
+        relatedId: String(request._id),
+      }),
+    ]);
 
     return NextResponse.json({ request }, { status: 201 });
   } catch (err) {

@@ -1,4 +1,4 @@
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Download } from "lucide-react";
 import { GradeSeal } from "./GradeSeal";
 import { GRADE_COPY, type Grade } from "@/lib/grading";
 import { formatInr } from "@/lib/utils";
@@ -73,6 +73,14 @@ export function CertificateFull(p: CertificateFullProps) {
               </p>
             </div>
           </div>
+
+          <a
+            href={`/api/marketplace/${p.packId}/certificate`}
+            download={`${p.packId}-certificate.pdf`}
+            className="mt-5 flex w-fit items-center gap-1.5 rounded-md border border-line px-3 py-2 text-[12.5px] font-semibold text-navy transition-colors hover:border-teal hover:text-teal"
+          >
+            <Download size={14} /> Download watermarked certificate PDF
+          </a>
         </div>
       </div>
     </div>

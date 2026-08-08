@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { BatteryPack } from "@/models/BatteryPack";
 import { PurchaseRequest } from "@/models/PurchaseRequest";
 import { requireRole, authErrorResponse } from "@/lib/auth/requireRole";
+import { notifyUser, type NotificationType } from "@/lib/notifications";
 
 type Status = "pending" | "confirmed" | "out_for_delivery" | "delivered" | "cancelled";
 
@@ -62,6 +63,39 @@ export async function PATCH(
 
   request.status = status;
   await request.save();
+
+  const STATUS_MESSAGE: Record<Status, { type: NotificationType; title: string; message: string }> = {
+    pending: { type: "order_placed", title: "Order placed", message: "Your order has been placed." },
+    confirmed: {
+      type: "order_confirmed",
+      title: "Order confirmed",
+      message: "Your order has been confirmed and is being prepared.",
+    },
+    out_for_delivery: {
+      type: "order_out_for_delivery",
+      title: "Order out for delivery",
+      message: "Your order is on its way.",
+    },
+    delivered: {
+      type: "order_delivered",
+      title: "Order delivered",
+      message: "Your order has been delivered. Thanks for buying with EcoEV!",
+    },
+    cancelled: {
+      type: "order_cancelled",
+      title: "Order cancelled",
+      message: "Your order has been cancelled and any hold on the pack has been released.",
+    },
+  };
+
+  const notif = STATUS_MESSAGE[status];
+  await notifyUser(String(request.buyerId), {
+    type: notif.type,
+    title: notif.title,
+    message: notif.message,
+    link: "/orders",
+    relatedId: String(request._id),
+  });
 
   return NextResponse.json({ request });
 }

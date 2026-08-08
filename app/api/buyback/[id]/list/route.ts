@@ -5,6 +5,7 @@ import { BatteryPack } from "@/models/BatteryPack";
 import { requireRole, authErrorResponse } from "@/lib/auth/requireRole";
 import { generatePackId } from "@/lib/packId";
 import { GRADING_STAGES } from "@/lib/grading";
+import { notifyUser } from "@/lib/notifications";
 
 interface ListBody {
   chemistry?: "LFP" | "NMC";
@@ -127,6 +128,14 @@ export async function POST(
 
   buyback.batteryPackId = pack!._id;
   await buyback.save();
+
+  await notifyUser(String(buyback.sellerId), {
+    type: "buyback_listed",
+    title: "Your battery is now listed",
+    message: `Pack ${pack!.packId} from your buy-back is now live on the marketplace.`,
+    link: "/sell/requests",
+    relatedId: String(buyback._id),
+  });
 
   return NextResponse.json({ pack, request: buyback }, { status: 201 });
 }

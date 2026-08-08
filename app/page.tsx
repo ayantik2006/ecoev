@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, FileCheck2, Recycle, Gauge } from "lucide-react";
+import { ArrowRight, FileCheck2, Recycle, Gauge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GradeSeal } from "@/components/certificate/GradeSeal";
+import { HeroCertCarousel } from "@/components/certificate/HeroCertCarousel";
 import { Reveal } from "@/components/motion/Reveal";
 import { GRADING_STAGES, GRADE_COPY, GRADE_THRESHOLDS, type Grade } from "@/lib/grading";
 
@@ -36,31 +37,7 @@ export default function LandingPage() {
           </Reveal>
 
           <Reveal delay={0.1} className="flex items-center justify-center">
-            <div className="w-full max-w-sm rounded-lg border border-line bg-white p-5 shadow-[0_16px_40px_-20px_rgba(1,79,92,0.3)]">
-              <div className="flex items-center justify-between">
-                <span className="font-mono-brand text-[12px] text-slate">ECO-4W-01502</span>
-                <span className="eyebrow text-teal">NMC</span>
-              </div>
-              <div className="mt-4 flex items-center gap-3">
-                <GradeSeal grade="A" size={56} />
-                <div>
-                  <p className="font-display text-[18px] text-navy">Grade A</p>
-                  <p className="text-[12px] text-slate">80.9% capacity retained</p>
-                </div>
-              </div>
-              <div className="mt-4 space-y-1.5 border-t border-line pt-3">
-                {["Visual & Mechanical", "Capacity Test C/3", "Thermal Imaging"].map((s) => (
-                  <div key={s} className="flex items-center justify-between text-[12px]">
-                    <span className="text-slate">{s}</span>
-                    <span className="font-semibold text-mint">Pass</span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4 flex items-center gap-1.5 rounded-md bg-surface p-2.5 text-[12px] text-navy">
-                <ShieldCheck size={14} className="text-teal shrink-0" />
-                24-mo / 1,300-cycle warranty
-              </div>
-            </div>
+            <HeroCertCarousel />
           </Reveal>
         </div>
       </section>

@@ -5,6 +5,7 @@ import { AuthProvider } from "@/lib/auth/context";
 import { CartProvider } from "@/lib/cart/context";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { ChatWidget } from "@/components/chat/ChatWidget";
 
 const fraunces = Fraunces({
   variable: "--font-fraunces",
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Header />
             <main className="flex-1">{children}</main>
             <Footer />
+            <ChatWidget />
           </CartProvider>
         </AuthProvider>
       </body>

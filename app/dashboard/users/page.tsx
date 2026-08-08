@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Users as UsersIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Loader2, MessageCircle, Users as UsersIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
 import { SearchInput } from "@/components/ui/SearchInput";
 
@@ -37,10 +38,31 @@ const ROLE_STYLES: Record<Role, string> = {
 
 export default function UsersPage() {
   const { firebaseUser } = useAuth();
+  const router = useRouter();
   const [users, setUsers] = useState<UserRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [roleFilter, setRoleFilter] = useState<Role | "all">("all");
   const [query, setQuery] = useState("");
+  const [messagingId, setMessagingId] = useState<string | null>(null);
+
+  async function handleMessage(userId: string) {
+    if (!firebaseUser) return;
+    setMessagingId(userId);
+    try {
+      const token = await firebaseUser.getIdToken();
+      const res = await fetch("/api/chat/conversations/by-user", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ userId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        router.push(`/dashboard/chat?conversationId=${data.conversation._id}`);
+      }
+    } finally {
+      setMessagingId(null);
+    }
+  }
 
   useEffect(() => {
     if (!firebaseUser) return;
@@ -136,6 +158,7 @@ export default function UsersPage() {
                 <th className="px-4 py-3">Phone</th>
                 <th className="px-4 py-3">Role</th>
                 <th className="px-4 py-3">Joined</th>
+                <th className="px-4 py-3">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -155,6 +178,19 @@ export default function UsersPage() {
                       month: "short",
                       year: "numeric",
                     })}
+                  </td>
+                  <td className="px-4 py-3">
+                    {u.role !== "hub_operator" && (
+                      <button
+                        type="button"
+                        onClick={() => handleMessage(u._id)}
+                        disabled={messagingId === u._id}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-[12px] font-semibold text-teal transition-colors hover:bg-surface disabled:opacity-50"
+                      >
+                        <MessageCircle size={13} />
+                        Message
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

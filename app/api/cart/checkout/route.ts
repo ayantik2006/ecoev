@@ -3,6 +3,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { Cart } from "@/models/Cart";
 import { PurchaseRequest } from "@/models/PurchaseRequest";
 import { requireRole, authErrorResponse } from "@/lib/auth/requireRole";
+import { notifyRole, notifyUser } from "@/lib/notifications";
 import {
   DeliveryAddressError,
   normalizeDeliveryAddress,
@@ -73,6 +74,23 @@ export async function POST(req: NextRequest) {
 
   cart.items = [];
   await cart.save();
+
+  if (created.length > 0) {
+    await Promise.all([
+      notifyRole("hub_operator", {
+        type: "order_placed",
+        title: "New orders placed",
+        message: `${user.name} placed ${created.length} order${created.length > 1 ? "s" : ""} at checkout.`,
+        link: "/dashboard/orders",
+      }),
+      notifyUser(String(user._id), {
+        type: "order_placed",
+        title: "Order placed",
+        message: `${created.length} order${created.length > 1 ? "s" : ""} placed successfully and awaiting confirmation.`,
+        link: "/orders",
+      }),
+    ]);
+  }
 
   return NextResponse.json({ created, failed }, { status: created.length > 0 ? 201 : 409 });
 }
