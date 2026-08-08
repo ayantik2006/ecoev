@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ClipboardList, Loader2, ExternalLink, Download, MapPin } from "lucide-react";
+import { ClipboardList, Loader2, ExternalLink, Download, MapPin, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/context";
 import { Select } from "@/components/ui/input";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { ListPackModal } from "@/components/dashboard/ListPackModal";
+import { AiGradeModal } from "@/components/dashboard/AiGradeModal";
 import { formatInr } from "@/lib/utils";
 import type { Grade } from "@/lib/grading";
 
@@ -19,6 +20,8 @@ interface BuyBackRequestRow {
   estimatedTotalInr: number;
   status: "pending" | "quoted" | "pickup_scheduled" | "graded";
   assignedGrade?: Grade;
+  telemetry?: Record<string, number>;
+  aiSuggestion?: { grade: Grade; confidence: number; generatedAt: string };
   batteryPackId?: { _id: string; packId: string } | null;
   createdAt: string;
 }
@@ -82,6 +85,39 @@ function GradeSelect({
   );
 }
 
+function GradeCell({
+  row,
+  disabled,
+  onChange,
+  onOpenAi,
+  className,
+}: {
+  row: BuyBackRequestRow;
+  disabled: boolean;
+  onChange: (value: string) => void;
+  onOpenAi: () => void;
+  className?: string;
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <GradeSelect row={row} disabled={disabled} onChange={onChange} className={className} />
+      <button
+        type="button"
+        onClick={onOpenAi}
+        disabled={disabled}
+        title={
+          row.aiSuggestion
+            ? `AI last suggested Grade ${row.aiSuggestion.grade} (${Math.round(row.aiSuggestion.confidence * 100)}%)`
+            : "Suggest grade with AI"
+        }
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line text-slate transition-colors hover:border-teal hover:text-teal disabled:opacity-50"
+      >
+        <Sparkles size={14} />
+      </button>
+    </div>
+  );
+}
+
 function MarketplaceCell({
   row,
   onList,
@@ -131,6 +167,7 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [listingRow, setListingRow] = useState<BuyBackRequestRow | null>(null);
+  const [aiGradingRow, setAiGradingRow] = useState<BuyBackRequestRow | null>(null);
   const [query, setQuery] = useState("");
 
   useEffect(() => {
@@ -250,11 +287,12 @@ export default function DashboardPage() {
                       />
                     </td>
                     <td className="px-4 py-3">
-                      <GradeSelect
+                      <GradeCell
                         row={r}
                         disabled={savingId === r._id}
                         onChange={(value) => updateRow(r._id, { assignedGrade: value })}
-                        className="h-9 w-28 text-[13px]"
+                        onOpenAi={() => setAiGradingRow(r)}
+                        className="h-9 w-24 text-[13px]"
                       />
                     </td>
                     <td className="px-4 py-3">
@@ -299,10 +337,11 @@ export default function DashboardPage() {
                   </div>
                   <div>
                     <p className="eyebrow text-slate">Assigned grade</p>
-                    <GradeSelect
+                    <GradeCell
                       row={r}
                       disabled={savingId === r._id}
                       onChange={(value) => updateRow(r._id, { assignedGrade: value })}
+                      onOpenAi={() => setAiGradingRow(r)}
                       className="mt-1.5 h-9 w-full text-[13px]"
                     />
                   </div>
@@ -339,6 +378,16 @@ export default function DashboardPage() {
             );
             setListingRow(null);
           }}
+        />
+      )}
+
+      {aiGradingRow && firebaseUser && (
+        <AiGradeModal
+          requestId={aiGradingRow._id}
+          initialTelemetry={aiGradingRow.telemetry}
+          getToken={() => firebaseUser.getIdToken()}
+          onClose={() => setAiGradingRow(null)}
+          onApply={(grade) => updateRow(aiGradingRow._id, { assignedGrade: grade })}
         />
       )}
     </div>
