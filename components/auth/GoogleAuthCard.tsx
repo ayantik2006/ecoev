@@ -6,10 +6,16 @@ import { BatteryCharging } from "lucide-react";
 import { useAuth, type Role } from "@/lib/auth/context";
 import { Button } from "@/components/ui/button";
 
-const roleOptions: { value: Role; label: string; hint: string }[] = [
+const baseRoleOptions: { value: Role; label: string; hint: string }[] = [
   { value: "buyer", label: "Buyer", hint: "Browse and purchase certified packs" },
   { value: "seller", label: "Seller", hint: "Get a buy-back quote for your EV battery" },
 ];
+
+const adminRoleOption: { value: Role; label: string; hint: string } = {
+  value: "hub_operator",
+  label: "Admin",
+  hint: "Run the hub — one-time claim, unavailable once taken",
+};
 
 function GoogleIcon() {
   return (
@@ -34,6 +40,17 @@ export function GoogleAuthCard({
   const [role, setRole] = useState<Role>("buyer");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [adminAvailable, setAdminAvailable] = useState(false);
+
+  useEffect(() => {
+    if (!needsRoleSelection) return;
+    fetch("/api/users/admin-exists")
+      .then((res) => res.json())
+      .then((data) => setAdminAvailable(!data.exists))
+      .catch(() => setAdminAvailable(false));
+  }, [needsRoleSelection]);
+
+  const roleOptions = adminAvailable ? [...baseRoleOptions, adminRoleOption] : baseRoleOptions;
 
   function destinationFor(r: Role) {
     return r === "hub_operator" ? "/dashboard" : "/marketplace";
